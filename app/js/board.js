@@ -147,12 +147,16 @@
     render();
   }
 
-  // Statuses with no column (proposed, wontfix) still exist; say so instead of hiding them silently.
+  // Proposals have no column, so point at the Plan view where they wait. Rejected (wontfix) items are
+  // finished and stay out of sight: counting them would leave a note nobody can clear.
   function renderHidden() {
     const shown = new Set(store.config.columns.map((c) => c.status));
-    const hidden = store.list().filter((i) => !shown.has(i.meta.status));
+    const waiting = shown.has('proposed') ? 0 : store.list().filter((i) => i.meta.status === 'proposed').length;
     const note = document.getElementById('hidden-note');
-    note.textContent = hidden.length ? `+${hidden.length} not on the board (proposed / wontfix). Proposals wait in the Plan view.` : '';
+    note.replaceChildren(...(waiting
+      ? [el('button', { class: 'link-btn', onclick: () => S.app.setView('plan') },
+        `${waiting} ${waiting === 1 ? 'proposal waits' : 'proposals wait'} in the Plan view`)]
+      : []));
   }
 
   const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
