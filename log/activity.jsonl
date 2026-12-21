@@ -139,3 +139,5 @@
 {"at":"2026-12-21T13:27","who":"scrawl","id":67,"action":"move","from":"review","to":"done"}
 {"at":"2026-12-21T13:33","who":"me","id":68,"action":"move","from":"review","to":"resolved"}
 {"at":"2026-12-21T13:35","who":"scrawl","id":68,"action":"move","from":"resolved","to":"done"}
+{"at":"2026-12-21T13:42","who":"scrawl","id":69,"action":"move","from":"review","to":"done"}
+{"at":"2026-12-21T13:45","who":"me","id":70,"action":"create","to":"backlog"}
