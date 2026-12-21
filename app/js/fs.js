@@ -135,10 +135,11 @@
     await w.close();
   }
 
-  async function remove(root, path) {
+  // A file, or with { recursive: true } a folder and everything in it. Already gone is fine.
+  async function remove(root, path, { recursive = false } = {}) {
     const [folder, name] = split(path);
     try {
-      await (await dir(root, folder)).removeEntry(name);
+      await (await dir(root, folder)).removeEntry(name, { recursive });
     } catch (e) {
       if (!missing(e)) throw e;
     }

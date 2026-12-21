@@ -40,6 +40,23 @@
     render();
   }
 
+  // Asks first, saying what goes with it (attachments, the stories under it), then deletes the item.
+  async function remove(item) {
+    const files = (await S.attachments.list(item.id)).length;
+    const kids = store.list().filter((i) => i.meta.parent === item.id).length;
+    const what = `#${item.id} ${item.meta.title || '(untitled)'}`;
+    const notes = [
+      `Its file is removed from .scrawl/items/. This can't be undone here.`,
+      files ? `Its ${files} attached ${files === 1 ? 'file is' : 'files are'} deleted too.` : '',
+      kids ? `${kids} ${kids === 1 ? 'story is taken out of it and stays' : 'stories are taken out of it and stay'} on the board.` : '',
+    ].filter(Boolean);
+    if (!window.confirm(`Delete ${what}?\n\n${notes.join('\n')}`)) return;
+    if (await store.remove(item.file)) {
+      close();
+      S.util.toast(`Deleted ${what}`);
+    }
+  }
+
   function render() {
     S.attachments.release();
     const item = current && store.get(current);
@@ -100,7 +117,8 @@
           title: 'Mark shipped without waiting for main',
           onclick: () => save((d) => { d.meta.status = 'done'; d.meta.shipped = store.mainHead(); }, { activity: 'Shipped by hand' }),
         }, '🚢 Ship now')
-        : null);
+        : null,
+      el('button', { class: 'btn btn-reject btn-delete', title: 'Delete this item for good', onclick: () => remove(item) }, '🗑 Delete'));
 
     const smudge = item.errors.length
       ? el('div', { class: 'smudge-box' }, el('strong', {}, 'Smudged: '), item.errors.join('; '),

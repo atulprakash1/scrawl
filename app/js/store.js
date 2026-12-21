@@ -326,6 +326,26 @@
     }
   }
 
+  /* Deletes an item for good: its file and its attachments folder. Stories under it lose their
+     parent (with a note) rather than point at a number that no longer exists. */
+  async function remove(file) {
+    if (refused()) return false;
+    const item = state.items.get(file);
+    if (!item) return false;
+    const kids = list().filter((i) => i.meta.parent === item.id);
+    for (const kid of kids) {
+      await update(kid.file, (d) => { delete d.meta.parent; }, { activity: `Taken out of #${item.id} (${item.meta.title || 'untitled'}), which was deleted` });
+    }
+    await fs.remove(state.root, `${DIR}/attachments/${item.id}`, { recursive: true });
+    await fs.remove(state.root, `${ITEMS}/${file}`);
+    state.items.delete(file);
+    state.known.delete(`${ITEMS}/${file}`);
+    log({ id: item.id, action: 'delete', title: item.meta.title });
+    await writeIndex();
+    emit({ local: [file] });
+    return true;
+  }
+
   // Newest commit on main, so a hand-shipped item also ignores older commits if it's reopened.
   function mainHead() { return state.main.length ? state.main[0].sha : undefined; }
 
@@ -430,7 +450,7 @@
   }
 
   S.store = {
-    STATUSES, TYPES, SEVERITIES, state, on, open, init, poll, update, create, repair, saveProject,
+    STATUSES, TYPES, SEVERITIES, state, on, open, init, poll, update, create, remove, repair, saveProject,
     list, get, byId, column, compareRank, commitsFor, refsOf, mainHead,
     get config() { return state.config; },
     get project() { return state.project; },
