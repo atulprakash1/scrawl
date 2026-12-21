@@ -9,6 +9,7 @@ severity: ant
 created: 2026-12-21T13:38
 updated: 2026-12-21T13:42
 shipped: ecf5f70
+release: 0.3.0
 ---
 ## Description
 In the Plan tab every feature card lists all its stories, including features that have already
@@ -27,3 +28,4 @@ way to expand the stories when needed.
 - 2026-12-21 13:38 · claude · Shipped features (status done) now show only their header and "N/N done" footer in the Plan view, with a ▸ show / ▾ hide button to open their stories for the session. Checked in Chrome: all 8 features minimized, #23 expands to its 5 stories and collapses again, and a not-done feature still lists its stories as a drop target.
 - 2026-12-21 13:38 · claude · PR: https://github.com/atulprakash1/scrawl/pull/42
 - 2026-12-21 13:42 · scrawl · Shipped: ecf5f70 is on main
+- 2026-12-21 14:25 · claude · Released in v0.3.0

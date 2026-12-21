@@ -9,6 +9,7 @@ size: M
 created: 2026-12-21T14:11
 updated: 2026-12-21T14:22
 shipped: daa64b9
+release: 0.3.0
 ---
 ## Description
 The Plan page mixes open and shipped work: a sticky Proposed lane on the left and a grid of feature
@@ -40,3 +41,4 @@ Rank order within sections. Read-only: no decide buttons, no dragging.
 - 2026-12-21 14:13 · claude · Plan page is now one column: summary strip, Needs a decision, In progress (wide feature cards with a status-split progress bar and finished stories folded), stories without a feature, then Shipped folded (remembered per browser). Checked in Chrome on an in-memory board with today's data and with statuses changed in memory: section order, jump links, folds and persistence, ✔ all, drag-to-re-parent, read-only and a 420px width.
 - 2026-12-21 14:13 · claude · PR: https://github.com/atulprakash1/scrawl/pull/44
 - 2026-12-21 14:22 · scrawl · Shipped: daa64b9 is on main
+- 2026-12-21 14:25 · claude · Released in v0.3.0

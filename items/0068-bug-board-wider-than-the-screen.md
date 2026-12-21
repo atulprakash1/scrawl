@@ -10,6 +10,7 @@ created: 2026-12-21T13:26
 updated: 2026-12-21T13:35
 rank: i
 shipped: 4193f4f
+release: 0.3.0
 ---
 ## Description
 The board doesn't fit the window horizontally. On a 1512px-wide window (13-14" laptop) the last
@@ -34,3 +35,4 @@ visible on one screen without scrolling sideways.
 - 2026-12-21 13:50 · claude · PR: https://github.com/atulprakash1/scrawl/pull/41
 - 2026-12-21 13:33 · me · Moved to resolved (Resolved)
 - 2026-12-21 13:35 · scrawl · Shipped: 4193f4f is on main
+- 2026-12-21 14:25 · claude · Released in v0.3.0

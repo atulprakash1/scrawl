@@ -9,6 +9,7 @@ severity: beetle
 created: 2026-12-21T13:48
 updated: 2026-12-21T13:57
 shipped: d57cfbe
+release: 0.3.0
 ---
 ## Description
 There is no Delete button: a throwaway card (e.g. #70 "sdsd") can only be hidden by marking it
@@ -27,3 +28,4 @@ removes the item for good, after asking first.
 - 2026-12-21 13:49 · claude · Added a 🗑 Delete button to the item drawer: after a confirm that names the item, its attachments and any stories under it, store.remove() deletes the file and .scrawl/attachments/<id>/, clears parent on its stories (with an Activity line) and logs the delete. Checked in Chrome on an in-memory copy of the board (cancel keeps everything; confirm removes #70 from board, Plan and index.json, only its own attachments, and unparents a story). Read-only: the drawer's action buttons are already hidden there and store.remove() refuses, checked in code only.
 - 2026-12-21 13:49 · claude · PR: https://github.com/atulprakash1/scrawl/pull/43
 - 2026-12-21 13:57 · scrawl · Shipped: d57cfbe is on main
+- 2026-12-21 14:25 · claude · Released in v0.3.0
