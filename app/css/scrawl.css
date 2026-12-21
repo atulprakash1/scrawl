@@ -521,6 +521,8 @@ body.dragging, body.dragging * { cursor: grabbing !important; }
 }
 .plan-feature-foot .meter { width: 70px; }
 .plan-waiting { margin-left: auto; font-weight: 600; color: var(--accent); }
+.plan-waiting + .plan-fold { margin-left: 0; }
+.plan-fold { margin-left: auto; }
 .plan-orphans { border-top-color: var(--border-strong); }
 .plan-orphans > h3 {
   display: flex; align-items: center; gap: 8px; margin: 0; padding: 12px 14px 8px;
