@@ -8,6 +8,7 @@
   let dragging = false;
   let pending = false;
   const sortables = [];
+  const opened = new Set(); // shipped features whose stories were shown this session
 
   // Proposed items live in the lane, rejected ones nowhere; the tree shows everything else.
   const inTree = (i) => i.meta.status !== 'proposed' && i.meta.status !== 'wontfix';
@@ -105,13 +106,25 @@
       const kids = kidsOf(f.id);
       const waiting = proposed.filter((p) => p.meta.parent === f.id).length;
       const done = finished(kids);
+      // A shipped feature is minimized to its header and footer; its stories are a click away.
+      const shipped = f.meta.status === 'done';
+      const open = !shipped || opened.has(f.id);
+      const toggle = shipped && kids.length
+        ? el('button', {
+          class: 'fold-btn plan-fold',
+          'aria-expanded': String(open),
+          title: open ? 'Hide the stories' : 'Show the stories',
+          onclick: () => { if (open) opened.delete(f.id); else opened.add(f.id); render(); },
+        }, open ? '▾ hide' : '▸ show')
+        : null;
       return el('section', { class: 'plan-feature type-feature' },
         row(f, pill(f)),
-        children(f.id, kids),
+        open ? children(f.id, kids) : null,
         el('footer', { class: 'plan-feature-foot' },
           el('span', {}, kids.length ? `${done}/${kids.length} done` : 'no stories yet'),
           kids.length ? el('span', { class: 'meter', 'aria-hidden': 'true' }, el('span', { style: `width:${Math.round((done / kids.length) * 100)}%` })) : null,
-          waiting ? el('span', { class: 'plan-waiting', title: 'proposed stories waiting in the lane' }, `+${waiting} proposed`) : null));
+          waiting ? el('span', { class: 'plan-waiting', title: 'proposed stories waiting in the lane' }, `+${waiting} proposed`) : null,
+          toggle));
     });
     const loose = kidsOf(0);
     groups.push(el('section', { class: 'plan-feature plan-orphans' },
