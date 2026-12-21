@@ -2,12 +2,13 @@
 id: 72
 type: story
 title: Redesign the Plan page
-status: review
+status: done
 assignee: claude
 labels: [ui]
 size: M
 created: 2026-12-21T14:11
-updated: 2026-12-21T14:13
+updated: 2026-12-21T14:22
+shipped: daa64b9
 ---
 ## Description
 The Plan page mixes open and shipped work: a sticky Proposed lane on the left and a grid of feature
@@ -38,3 +39,4 @@ Rank order within sections. Read-only: no decide buttons, no dragging.
 - 2026-12-21 14:11 · claude · Picked up on branch scrawl/72-plan-redesign. Plan: rewrite the tree in plan.js as five sections in one column; restyle in scrawl.css.
 - 2026-12-21 14:13 · claude · Plan page is now one column: summary strip, Needs a decision, In progress (wide feature cards with a status-split progress bar and finished stories folded), stories without a feature, then Shipped folded (remembered per browser). Checked in Chrome on an in-memory board with today's data and with statuses changed in memory: section order, jump links, folds and persistence, ✔ all, drag-to-re-parent, read-only and a 420px width.
 - 2026-12-21 14:13 · claude · PR: https://github.com/atulprakash1/scrawl/pull/44
+- 2026-12-21 14:22 · scrawl · Shipped: daa64b9 is on main
