@@ -100,9 +100,10 @@
 
   /* Which items a commit belongs to. Only a leading "#18" counts, because GitHub appends the PR
      number to squash titles ("#18 Add wizard (#12)"). Merge commits name the branch instead:
-     "Merge pull request #12 from me/scrawl/18-add-wizard" or "Merge branch 'scrawl/18-add-wizard'". */
+     "Merge pull request #12 from me/scrawl/18-add-wizard" or "Merge branch 'scrawl/18-add-wizard'".
+     Some projects name their code branches item/<id>-slug instead, so either prefix counts. */
   function refsOf(subject = '') {
-    const merge = subject.match(/^Merge (?:pull request #\d+ from |branch ')\S*?scrawl\/(\d+)-/);
+    const merge = subject.match(/^Merge (?:pull request #\d+ from |branch ')\S*?(?:item|scrawl)\/(\d+)-/);
     if (merge) return [Number(merge[1])];
     if (/^Merge /.test(subject)) return [];
     const lead = subject.match(/^(?:#\d+[\s,]*)+/);
