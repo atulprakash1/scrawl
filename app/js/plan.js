@@ -1,5 +1,6 @@
-/* Plan view: a Proposed lane (what /plan suggested, to accept or reject) next to the tree of
-   features → their stories. Drag a story onto another feature to re-parent it. */
+/* Plan view, one column, open work first: what /plan proposed (accept or reject), features in
+   progress with their stories, stories without a feature, then shipped work folded away.
+   Drag a story onto another feature to re-parent it. */
 (function () {
   const S = window.Scrawl;
   const { el } = S.util;
@@ -8,7 +9,8 @@
   let dragging = false;
   let pending = false;
   const sortables = [];
-  const opened = new Set(); // shipped features whose stories were shown this session
+  const shipOpen = new Set(); // shipped features whose stories are shown (this session)
+  const doneOpen = new Set(); // features in progress whose finished stories are shown (this session)
 
   // Proposed items live in the lane, rejected ones nowhere; the tree shows everything else.
   const inTree = (i) => i.meta.status !== 'proposed' && i.meta.status !== 'wontfix';
@@ -61,8 +63,16 @@
       el('button', { class: 'btn btn-reject', title: 'Reject: mark wontfix', onclick: click(reject) }, '✗'));
   }
 
-  function proposedLane() {
-    const items = store.list().filter((i) => i.meta.status === 'proposed').sort(store.compareRank);
+  // Sections link to each other from the summary strip.
+  const jump = (id) => () => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const sectionHead = (title, count, ...extra) =>
+    el('header', { class: 'plan-head' }, el('h2', {}, title), count === null ? null : el('span', { class: 'count' }, String(count)), ...extra);
+
+  function proposedSection(items) {
+    if (!items.length) {
+      return el('p', { id: 'plan-proposed', class: 'muted plan-hint' }, 'Nothing waiting for a decision. Run /plan in Claude Code and its proposals land here.');
+    }
     const ids = new Set(items.map((i) => i.id));
     const shown = new Set();
 
@@ -80,61 +90,123 @@
 
     const tops = items.filter((i) => !ids.has(i.meta.parent)).map(entry);
     const rest = items.filter((i) => !shown.has(i.id)).map(entry); // parent loops: still show them
-    return el('section', { class: 'plan-lane' },
-      el('header', {}, el('h2', {}, 'Proposed'), el('span', { class: 'count' }, String(items.length))),
-      items.length
-        ? el('ul', { class: 'plan-list' }, tops, rest)
-        : el('p', { class: 'muted plan-empty' }, 'Nothing waiting. Run /plan in Claude Code and its proposals land here.'));
+    return el('section', { id: 'plan-proposed', class: 'plan-section plan-band' },
+      sectionHead('Needs a decision', items.length),
+      el('ul', { class: 'plan-list' }, tops, rest));
   }
 
-  function tree() {
-    const items = store.list().filter(inTree);
+  // Story counts per status, drawn as one bar: the done part green, the rest in each status's colour.
+  const SEGMENTS = ['done', 'resolved', 'review', 'doing', 'ready', 'backlog'];
+  function progress(kids) {
+    const done = kids.filter((k) => k.meta.status === 'done').length;
+    const counts = SEGMENTS.map((s) => [s, kids.filter((k) => k.meta.status === s).length]).filter(([, n]) => n);
+    return el('span', { class: 'plan-progress', title: counts.map(([s, n]) => `${n} ${label(s) || s}`).join(' · ') },
+      el('span', { class: 'plan-bar', 'aria-hidden': 'true' },
+        counts.map(([s, n]) => el('span', { class: `seg seg-${s}`, style: `flex-grow:${n}` }))),
+      el('span', {}, kids.length ? `${done}/${kids.length} done` : 'no stories yet'));
+  }
+
+  // A drop target holding stories; data-parent is the feature they move under (0: none).
+  const children = (parent, kids, cls = '') => el('ul', { class: `plan-list plan-children ${cls}`, dataset: { parent: String(parent) } },
+    kids.map((i) => el('li', { dataset: { file: i.file } }, row(i, pill(i)))));
+
+  function openFeature(f, kids, waiting) {
+    const unfinished = kids.filter((k) => k.meta.status !== 'done');
+    const finished = kids.filter((k) => k.meta.status === 'done');
+    const showDone = doneOpen.has(f.id);
+    const toggle = finished.length
+      ? el('button', {
+        class: 'fold-btn plan-done-toggle', 'aria-expanded': String(showDone),
+        onclick: () => { if (showDone) doneOpen.delete(f.id); else doneOpen.add(f.id); render(); },
+      }, showDone ? `▾ hide ${finished.length} done` : `▸ +${finished.length} done`)
+      : null;
+    return el('article', { class: 'plan-feature type-feature' },
+      row(f, pill(f),
+        waiting ? el('span', { class: 'plan-waiting', title: 'proposed stories waiting for a decision' }, `+${waiting} proposed`) : null,
+        progress(kids)),
+      children(f.id, showDone ? [...unfinished, ...finished] : unfinished, !unfinished.length && finished.length ? 'all-done' : ''),
+      toggle ? el('footer', { class: 'plan-feature-foot' }, toggle) : null);
+  }
+
+  function shippedFeature(f, kids) {
+    const open = shipOpen.has(f.id);
+    return el('li', { class: 'plan-ship' },
+      el('div', { class: 'plan-ship-line' },
+        el('button', {
+          class: 'plan-chevron', 'aria-expanded': String(open), disabled: !kids.length,
+          title: kids.length ? (open ? 'Hide its stories' : 'Show its stories') : 'No stories',
+          onclick: () => { if (open) shipOpen.delete(f.id); else shipOpen.add(f.id); render(); },
+        }, open ? '▾' : '▸'),
+        row(f, el('span', { class: 'muted plan-ship-meta' },
+          [plural(kids.length, 'story', 'stories'), f.meta.updated ? `updated ${String(f.meta.updated).slice(0, 10)}` : ''].filter(Boolean).join(' · ')))),
+      open ? el('ul', { class: 'plan-list plan-ship-kids' }, kids.map((k) => el('li', {}, row(k, pill(k))))) : null);
+  }
+
+  function isShippedOpen() {
+    try { return localStorage.getItem('scrawl-plan-shipped') === '1'; } catch { return false; }
+  }
+  function setShippedOpen(open) {
+    try { localStorage.setItem('scrawl-plan-shipped', open ? '1' : '0'); } catch { /* private window */ }
+    render();
+  }
+
+  function sections() {
+    const all = store.list();
+    const proposed = all.filter((i) => i.meta.status === 'proposed').sort(store.compareRank);
+    const items = all.filter(inTree);
     const features = items.filter((i) => i.meta.type === 'feature').sort(store.compareRank);
     const featureIds = new Set(features.map((f) => f.id));
-    const proposed = store.list().filter((i) => i.meta.status === 'proposed');
+    const kidsOf = (id) => items.filter((i) => i.meta.parent === id && i.meta.type !== 'feature').sort(store.compareRank);
+    const shipped = (i) => i.meta.status === 'done';
 
-    const kidsOf = (parent) => items
-      .filter((i) => (parent ? i.meta.parent === parent : i.meta.type === 'story' && !featureIds.has(i.meta.parent)))
-      .filter((i) => i.meta.type !== 'feature')
-      .sort(store.compareRank);
-    const children = (parent, kids) => el('ul', { class: 'plan-list plan-children', dataset: { parent: String(parent) } },
-      kids.map((i) => el('li', { dataset: { file: i.file } }, row(i, pill(i)))));
-    const finished = (kids) => kids.filter((k) => k.meta.status === 'done' || k.meta.status === 'resolved').length;
+    const openFeatures = features.filter((f) => !shipped(f));
+    const doneFeatures = features.filter(shipped);
+    const loose = items.filter((i) => i.meta.type === 'story' && !featureIds.has(i.meta.parent)).sort(store.compareRank);
+    const looseOpen = loose.filter((i) => !shipped(i));
+    const looseDone = loose.filter(shipped);
+    const stories = items.filter((i) => i.meta.type === 'story');
+    const openStories = stories.filter((i) => !shipped(i)).length;
+    const shippedStories = stories.filter((s) => shipped(s) && (!featureIds.has(s.meta.parent) || shipped(store.byId(s.meta.parent)))).length;
 
-    // Each feature is a card: its header row, its stories, and how far along they are.
-    const groups = features.map((f) => {
-      const kids = kidsOf(f.id);
-      const waiting = proposed.filter((p) => p.meta.parent === f.id).length;
-      const done = finished(kids);
-      // A shipped feature is minimized to its header and footer; its stories are a click away.
-      const shipped = f.meta.status === 'done';
-      const open = !shipped || opened.has(f.id);
-      const toggle = shipped && kids.length
-        ? el('button', {
-          class: 'fold-btn plan-fold',
-          'aria-expanded': String(open),
-          title: open ? 'Hide the stories' : 'Show the stories',
-          onclick: () => { if (open) opened.delete(f.id); else opened.add(f.id); render(); },
-        }, open ? '▾ hide' : '▸ show')
-        : null;
-      return el('section', { class: 'plan-feature type-feature' },
-        row(f, pill(f)),
-        open ? children(f.id, kids) : null,
-        el('footer', { class: 'plan-feature-foot' },
-          el('span', {}, kids.length ? `${done}/${kids.length} done` : 'no stories yet'),
-          kids.length ? el('span', { class: 'meter', 'aria-hidden': 'true' }, el('span', { style: `width:${Math.round((done / kids.length) * 100)}%` })) : null,
-          waiting ? el('span', { class: 'plan-waiting', title: 'proposed stories waiting in the lane' }, `+${waiting} proposed`) : null,
-          toggle));
-    });
-    const loose = kidsOf(0);
-    groups.push(el('section', { class: 'plan-feature plan-orphans' },
-      el('h3', {}, 'Stories without a feature', el('span', { class: 'count' }, String(loose.length))),
-      children(0, loose)));
+    const stat = (n, text, target, cls = '') => el('button', { class: `plan-stat ${cls}`, onclick: jump(target) }, el('strong', {}, String(n)), ` ${text}`);
+    const summary = el('header', { class: 'plan-top' },
+      el('h1', { class: 'view-title' }, 'Plan'),
+      el('nav', { class: 'plan-stats', 'aria-label': 'Plan summary' },
+        stat(proposed.length, 'proposed', 'plan-proposed', proposed.length ? 'is-hot' : ''),
+        stat(openFeatures.length, openFeatures.length === 1 ? 'feature in progress' : 'features in progress', 'plan-progress-section'),
+        stat(openStories, openStories === 1 ? 'open story' : 'open stories', looseOpen.length && !openFeatures.length ? 'plan-loose' : 'plan-progress-section'),
+        stat(doneFeatures.length, 'shipped', 'plan-shipped')));
 
-    return el('section', { class: 'plan-tree' },
-      el('header', {}, el('h2', {}, 'Features'), el('span', { class: 'count' }, String(features.length)),
-        el('span', { class: 'muted' }, 'drag a story onto another feature to move it')),
-      groups);
+    const waitingFor = (id) => proposed.filter((p) => p.meta.parent === id).length;
+    const progressSection = el('section', { id: 'plan-progress-section', class: 'plan-section' },
+      sectionHead('In progress', openFeatures.length,
+        openFeatures.length ? el('span', { class: 'muted plan-tip' }, 'drag a story onto another feature to move it') : null),
+      openFeatures.length
+        ? openFeatures.map((f) => openFeature(f, kidsOf(f.id), waitingFor(f.id)))
+        : el('p', { class: 'muted plan-empty' }, 'No features in progress. Accept a proposal, or add a feature on the board.'));
+
+    // Always there while features are open: dropping a story here takes it out of its feature.
+    const looseSection = looseOpen.length || openFeatures.length
+      ? el('section', { id: 'plan-loose', class: 'plan-section' },
+        sectionHead('Stories without a feature', looseOpen.length),
+        children(0, looseOpen, 'plan-loose-list'))
+      : null;
+
+    const shippedOpen = isShippedOpen();
+    const shippedSection = el('section', { id: 'plan-shipped', class: `plan-section plan-shipped${shippedOpen ? ' is-open' : ''}` },
+      el('header', { class: 'plan-head' },
+        el('button', { class: 'plan-fold-head', 'aria-expanded': String(shippedOpen), onclick: () => setShippedOpen(!shippedOpen) },
+          el('span', { class: 'plan-chevron-mark', 'aria-hidden': 'true' }, shippedOpen ? '▾' : '▸'),
+          el('h2', {}, 'Shipped'),
+          el('span', { class: 'muted plan-ship-sum' }, `${plural(doneFeatures.length, 'feature', 'features')} · ${plural(shippedStories, 'story', 'stories')}`))),
+      shippedOpen
+        ? [doneFeatures.length ? el('ul', { class: 'plan-list plan-ship-list' }, doneFeatures.map((f) => shippedFeature(f, kidsOf(f.id)))) : null,
+          looseDone.length ? el('h3', { class: 'plan-subhead' }, 'Stories without a feature') : null,
+          looseDone.length ? el('ul', { class: 'plan-list plan-ship-kids' }, looseDone.map((k) => el('li', {}, row(k, pill(k))))) : null,
+          !doneFeatures.length && !looseDone.length ? el('p', { class: 'muted plan-empty' }, 'Nothing shipped yet.') : null]
+        : null);
+
+    return [summary, proposedSection(proposed), progressSection, looseSection, shippedSection];
   }
 
   function render() {
@@ -142,7 +214,7 @@
     const root = document.getElementById('plan');
     const scroll = root.scrollTop;
     sortables.splice(0).forEach((s) => s.destroy());
-    root.replaceChildren(proposedLane(), tree());
+    root.replaceChildren(...sections().filter(Boolean));
     for (const list of root.querySelectorAll('.plan-children')) {
       sortables.push(window.Sortable.create(list, {
         group: 'plan',
