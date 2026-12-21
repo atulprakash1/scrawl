@@ -84,15 +84,16 @@
       const shown = all.filter(matches);
       const over = col.wip && all.length > col.wip;
       const folded = isFolded(col);
-      // A folded column keeps its width and an empty list, so it still works as a drop target.
+      // A folded column is a narrow strip with an empty list, so it still works as a drop target.
       const cards = el('div', { class: 'cards', dataset: { status: col.status } }, folded ? [] : shown.map(card));
       const toggle = isFoldable(col)
         ? el('button', {
           class: 'fold-btn',
           title: folded ? `Show ${col.label}` : `Hide ${col.label}`,
+          'aria-label': folded ? `Show ${col.label}` : `Hide ${col.label}`,
           'aria-expanded': String(!folded),
           onclick: () => setFolded(col, !folded),
-        }, folded ? '▸ show' : '▾ hide')
+        }, folded ? '▸' : '▾ hide')
         : null;
       root.append(el('section', { class: `column col-${col.status}${over ? ' over-wip' : ''}${folded ? ' folded' : ''}` },
         el('header', {},
@@ -100,7 +101,6 @@
           el('span', { class: 'count', title: col.wip ? 'items / WIP limit' : 'items' },
             col.wip ? `${all.length}/${col.wip}` : String(all.length)),
           toggle),
-        folded && all.length ? el('p', { class: 'fold-note muted' }, `${all.length} hidden`) : null,
         cards));
       sortables.push(window.Sortable.create(cards, {
         group: 'board',
