@@ -2,12 +2,12 @@
 id: 68
 type: bug
 title: Board is wider than the screen and scrolls sideways
-status: review
+status: resolved
 assignee: claude
 labels: [ui]
 severity: beetle
 created: 2026-12-21T13:26
-updated: 2026-12-21T13:48
+updated: 2026-12-21T13:33
 rank: i
 ---
 ## Description
@@ -31,3 +31,4 @@ visible on one screen without scrolling sideways.
 - 2026-12-21 13:30 · claude · Picked up on branch scrawl/68-board-fits-screen. Plan: let columns flex to share the board width with a minimum, keep folded columns narrow.
 - 2026-12-21 13:48 · claude · Columns now share the board width (flex 1 1 0, min 200px, max 360px): measured in Chrome, 231px each at 1512px with no scroll, 299px at 1920px; past ~2290px they stop at 360px and the board centres. A folded column is now a narrow strip with its title on its side (44-52px), so the others widen (322px each at 1512px with both folded); below ~1330px with all open the board scrolls, headers like "Someday pile" wrap to two lines at 200px.
 - 2026-12-21 13:50 · claude · PR: https://github.com/atulprakash1/scrawl/pull/41
+- 2026-12-21 13:33 · me · Moved to resolved (Resolved)
